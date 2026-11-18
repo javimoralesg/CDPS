@@ -1,6 +1,6 @@
 import logging
 
-log = logging.getLogger('manage-p2')
+log = logging.getLogger('auto-p2')
 
 class VM: 
   def __init__(self, name):
