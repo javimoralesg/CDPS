@@ -138,7 +138,7 @@ def define(escenario):
     # Definimos las VMs
     for datos_vm in escenario["vms"]:
         vm = datos_vm["vm"]
-        vm.define_vm("cdps-vm-base-pc1.qcow2", "plantilla-vm-pc1", datos_vm["interfaces"], datos_vm["ip_forward"])
+        vm.define_vm("cdps-vm-base-pc1.qcow2", "plantilla-vm-pc1.xml", datos_vm["interfaces"], datos_vm.get("ip_forward", False))
     
     return
 

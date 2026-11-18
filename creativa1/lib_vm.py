@@ -1,6 +1,6 @@
 import logging
 import subprocess
-from xml.etree import etree
+from lxml import etree
 import os
 import copy
 
@@ -14,8 +14,8 @@ class VM:
   def define_vm (self, image, plantilla, interfaces, ip_forward=False):
     log.debug("define_vm " + self.name)
     # Creamos el fichero XML y su imagen de diferencias
-    subprocess.call(f"cp {plantilla} temporales/{self.name}.xml" )
-    subprocess.call(f"qemu-img create -F qcow2 -f qcow2 -b {image} temporales/{self.name}.qcow2", shell=True)
+    subprocess.call(f"cp {plantilla} temporales/{self.name}.xml", shell=True)
+    subprocess.call(f"qemu-img create -F qcow2 -f qcow2 -b {os.path.abspath(image)} temporales/{self.name}.qcow2", shell=True)
    
     # Creamos imagen ISO
     os.makedirs(f"temporales/{self.name}", exist_ok=True)
@@ -39,7 +39,7 @@ class VM:
         f.write(f"hostname: {self.name}\n")
         f.write(f"manage_etc_hosts: true\n")
         f.write(f"# Comandos ejecutados en el primer arranque\n")
-        f.write(f"runcmd\n")
+        f.write(f"runcmd:\n")
         f.write(f"    - systemctl restart apache2\n")
         if ip_forward:
             f.write(f"    - sysctl -w net.ipv4.ip_forward=1\n")
@@ -50,34 +50,33 @@ class VM:
     tree = etree.parse(f"temporales/{self.name}.xml")
     root = tree.getroot()
     root.find('name').text = self.name
-    root.find("./devices/disk@[device='disk']/source").set("file", f"temporales/{self.name}.qcow2")
-    root.find("./devices/disk@[device='cdrom']/source").set("file", f"temporales/{self.name}-cdata.iso")
+    root.find("./devices/disk[@device='disk']/source").set("file", os.path.abspath(f"temporales/{self.name}.qcow2"))
+    root.find("./devices/disk[@device='cdrom']/source").set("file", os.path.abspath(f"temporales/{self.name}-cdata.iso"))
 
-    interfaz1 = root.find("./devices/interface").set("bridge", interfaces["bridge"])
+    interfaz1 = root.find("./devices/interface")
+    interfaz1.find("source").set("bridge", interfaces[0]["bridge"])
     if len(interfaces)>1:
       interfaz2 = copy.deepcopy(interfaz1)
-      interfaz2.set("bridge", interfaces["bridge"])
+      interfaz2.find("source").set("bridge", interfaces[1]["bridge"])
       root.find("./devices").append(interfaz2)
 
-    etree.tounicode(tree, pretty_print=True)
+    tree.write(f"temporales/{self.name}.xml", pretty_print=True)
 
     # Definimos la VM
     subprocess.call(f"virsh define temporales/{self.name}.xml", shell=True)
 
   def start_vm (self):
     log.debug("start_vm " + self.name)
-    subprocess.call(f"virsh start temporales/{self.name}.xml", shell=True)
+    subprocess.call(f"virsh start {self.name}", shell=True)
 
   def show_console_vm (self):
+    ########################################################
     log.debug("show_console_vm " + self.name)
 
   def stop_vm (self):
     log.debug("stop_vm " + self.name)
 
-    resultado = subprocess.call(
-      ["sudo", "virsh", "shutdown", self.name], shell=True
-      )
-    
+    resultado = subprocess.call(f"virsh shutdown {self.name}", shell=True)
 
     if resultado != 0:
       log.error("No se pudo parar la VM %s", self.name)
@@ -89,9 +88,7 @@ class VM:
   def undefine_vm (self):
     log.debug("destroy_vm " + self.name)
 
-    resultado = subprocess.call(
-      ["sudo", "virsh", "undefine", self.name], shell=True
-    )
+    resultado = subprocess.call(f"virsh undefine {self.name}", shell=True)
 
     if resultado != 0:
       log.error("No se pudo liberar la VM %s", self.name)
@@ -110,4 +107,5 @@ class NET:
       subprocess.call(f"ovs-vsctl add-br {self.name}", shell=True)
 
   def destroy_net(self):
+      ########################################################
       log.debug('destroy_net ' + self.name)
