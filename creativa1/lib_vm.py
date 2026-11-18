@@ -1,4 +1,6 @@
 import logging
+import subprocess
+
 
 log = logging.getLogger('auto-p2')
 
@@ -23,8 +25,31 @@ class VM:
   def stop_vm (self):
     log.debug("stop_vm " + self.name)
 
+    resultado = subprocess.call(
+      ["sudo", "virsh", "shutdown", self.name], shell=True
+      )
+    
+
+    if resultado != 0:
+      log.error("No se pudo parar la VM %s", self.name)
+      return False
+
+    log.info("VM %s parada", self.name)
+    return True
+
   def undefine_vm (self):
     log.debug("destroy_vm " + self.name)
+
+    resultado = subprocess.call(
+      ["sudo", "virsh", "undefine", self.name], shell=True
+    )
+
+    if resultado != 0:
+      log.error("No se pudo liberar la VM %s", self.name)
+      return False
+
+    log.info("VM %s liberada", self.name)
+    return True
 
 class NET:
   def __init__(self, name):
