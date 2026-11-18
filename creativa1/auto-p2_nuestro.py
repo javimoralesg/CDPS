@@ -148,11 +148,16 @@ def start(escenario):
         vm.start_vm()
     return
 
-def stop():
-    return
+def stop(escenario):
+    for datos_vm in escenario["vms"]:
+        maquina = datos_vm["vm"]
+        maquina.stop_vm()
 
-def undefine():
-    return
+def undefine(escenario):
+    for datos_vm in escenario["vms"]:
+        maquina = datos_vm["vm"]
+        maquina.undefine_vm()
+    
 
 def main():
     init_log()
@@ -187,9 +192,9 @@ def main():
     elif orden == "start":
         start(escenario)
     elif orden == "stop":
-        stop()
+        stop(escenario)
     elif orden == "undefine":
-        undefine()
+        undefine(escenario)
 
 
 if __name__ == "__main__":
