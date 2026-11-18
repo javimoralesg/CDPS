@@ -7,6 +7,15 @@ import logging, sys
 def define():
     return
 
+def start():
+    return
+
+def stop():
+    return
+
+def undefine():
+    return
+
 def main():
     if len(sys.argv) != 2:
         print("Uso: auto-p2.py <define|start|stop|undefine>")
@@ -23,7 +32,14 @@ def main():
 
     print("Orden recibida:", orden)
 
-    #
+    if orden == "define":
+        define()
+    elif orden == "start":
+        start()
+    elif orden == "stop":
+        stop()
+    elif orden == "undefine":
+        undefine()
 
 
 escenario = {
