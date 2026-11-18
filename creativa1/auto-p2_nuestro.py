@@ -6,7 +6,6 @@ import json
 from lib_vm import VM, NET
 import logging
 
-<<<<<<< HEAD
 def init_log():
     # Creacion y configuracion del logger
     logging.basicConfig(level=logging.DEBUG)
@@ -143,22 +142,21 @@ def crear_escenario(num_servers):
 
 def define(escenario):
     return
-=======
->>>>>>> 0c45eff (refactor: clean up main function and remove unused code)
 
+def start():
+    return
+
+def stop():
+    return
+
+def undefine():
+    return
 
 def main():
-<<<<<<< HEAD
     init_log()
     print("CDPS - Práctica creativa 1")
 
     # Validamos la orden introducida
-=======
-
-
-
-    def main():
->>>>>>> 0c45eff (refactor: clean up main function and remove unused code)
     if len(sys.argv) != 2:
         print("Uso: auto-p2.py <define|start|stop|undefine>")
         sys.exit(1)
@@ -176,7 +174,6 @@ def main():
     num_servers, debug = cargar_config()
     print(f"Orden recibida: {orden}\nNúmero de servidores: {num_servers}\nDebug: {debug}")
 
-<<<<<<< HEAD
     # Creamos el escenario
     escenario = crear_escenario(num_servers)
 
@@ -189,21 +186,7 @@ def main():
         stop()
     elif orden == "undefine":
         undefine()
-=======
->>>>>>> 0c45eff (refactor: clean up main function and remove unused code)
-
-if __name__ == "__main__":
-    main()
-
-<<<<<<< HEAD
-=======
-    pasos = []
-    for paso in pasos:
-        if not paso():
-            sys.exit(1)
 
 
-
->>>>>>> 0c45eff (refactor: clean up main function and remove unused code)
 if __name__ == "__main__":
     main()
