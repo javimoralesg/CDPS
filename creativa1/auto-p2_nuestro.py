@@ -1,15 +1,13 @@
 #!/usr/bin/env python
 
+import json
 from lib_vm import VM, NET
 import logging, sys
 
-
+def define():
+    return
 
 def main():
-
-
-
-    def main():
     if len(sys.argv) != 2:
         print("Uso: auto-p2.py <define|start|stop|undefine>")
         sys.exit(1)
@@ -25,14 +23,15 @@ def main():
 
     print("Orden recibida:", orden)
 
+    #
 
-if __name__ == "__main__":
-    main()
 
-    pasos = []
-    for paso in pasos:
-        if not paso():
-            sys.exit(1)
+escenario = {
+    "servidores" : {"s1", "s2", "s3"},
+    "equipos": {"c1", "host"},
+    "sw" : {"FW", "LB"}
+}
+
 
 
 
