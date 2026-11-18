@@ -1,4 +1,8 @@
 import logging
+import subprocess
+from xml.etree import etree
+import os
+import copy
 
 log = logging.getLogger('auto-p2')
 
@@ -7,15 +11,62 @@ class VM:
     self.name = name
     log.debug('init VM ' + self.name)
 
-  def define_vm (self, image, interfaces):
-    # nota: interfaces es un array de diccionarios de python
-    #       añadir los campos que se necesiten
-    log.debug("create_vm " + self.name + " (image: " + image + ")")
-    for i in interfaces:
-      log.debug("  if: addr=" + i["addr"] + ", mask=" + i["mask"]) 
+  def define_vm (self, image, plantilla, interfaces, ip_forward=False):
+    log.debug("define_vm " + self.name)
+    # Creamos el fichero XML y su imagen de diferencias
+    subprocess.call(f"cp {plantilla} temporales/{self.name}.xml" )
+    subprocess.call(f"qemu-img create -F qcow2 -f qcow2 -b {image} temporales/{self.name}.qcow2", shell=True)
+   
+    # Creamos imagen ISO
+    os.makedirs(f"temporales/{self.name}", exist_ok=True)
+
+    with open(f"temporales/{self.name}/meta-data", "w") as f:
+        f.write(f"instance-id: {self.name}-id\n")
+        f.write(f"local-hostname: {self.name}\n")
+
+    with open(f"temporales/{self.name}/network-config", "w") as f:
+        f.write(f"version: 2\n")
+        f.write(f"ethernets:\n")
+        for idx, i in enumerate(interfaces):
+            f.write(f"    eth{idx}:\n")
+            f.write(f"        addresses:\n")
+            f.write(f"            - {i["address"]}\n")
+            if "gateway" in i:
+              f.write(f"        gateway4: {i["gateway"]}\n")
+
+    with open(f"temporales/{self.name}/user-data", "w") as f:
+        f.write(f"#cloud-config\n")
+        f.write(f"hostname: {self.name}\n")
+        f.write(f"manage_etc_hosts: true\n")
+        f.write(f"# Comandos ejecutados en el primer arranque\n")
+        f.write(f"runcmd\n")
+        f.write(f"    - systemctl restart apache2\n")
+        if ip_forward:
+            f.write(f"    - sysctl -w net.ipv4.ip_forward=1\n")
+
+    subprocess.call(f"genisoimage -output temporales/{self.name}-cdata.iso -volid cidata -joliet -rock temporales/{self.name}/user-data temporales/{self.name}/meta-data temporales/{self.name}/network-config", shell=True)
+
+    # Modificamos el XML
+    tree = etree.parse(f"temporales/{self.name}.xml")
+    root = tree.getroot()
+    root.find('name').text = self.name
+    root.find("./devices/disk@[device='disk']/source").set("file", f"temporales/{self.name}.qcow2")
+    root.find("./devices/disk@[device='cdrom']/source").set("file", f"temporales/{self.name}-cdata.iso")
+
+    interfaz1 = root.find("./devices/interface").set("bridge", interfaces["bridge"])
+    if len(interfaces)>1:
+      interfaz2 = copy.deepcopy(interfaz1)
+      interfaz2.set("bridge", interfaces["bridge"])
+      root.find("./devices").append(interfaz2)
+
+    etree.tounicode(tree, pretty_print=True)
+
+    # Definimos la VM
+    subprocess.call(f"virsh define temporales/{self.name}.xml", shell=True)
 
   def start_vm (self):
     log.debug("start_vm " + self.name)
+    subprocess.call(f"virsh start temporales/{self.name}.xml", shell=True)
 
   def show_console_vm (self):
     log.debug("show_console_vm " + self.name)
@@ -33,6 +84,7 @@ class NET:
 
   def create_net(self):
       log.debug('create_net ' + self.name)
+      subprocess.call(f"ovs-vsctl add-br {self.name}", shell=True)
 
   def destroy_net(self):
       log.debug('destroy_net ' + self.name)

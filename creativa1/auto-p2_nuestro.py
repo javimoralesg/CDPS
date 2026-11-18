@@ -5,6 +5,7 @@ import sys
 import json
 from lib_vm import VM, NET
 import logging
+import subprocess
 
 def init_log():
     # Creacion y configuracion del logger
@@ -37,7 +38,7 @@ def cargar_config():
 def crear_escenario(num_servers):
     # Creamos el diccionario del escenario para automatizar los procesos
     escenario = {
-        # Switches ovs-vsctl
+        # Bridges ovs-vsctl
         "redes": [NET("RED1"), NET("RED2"), NET("RED3")],
 
         # Host
@@ -59,9 +60,6 @@ def crear_escenario(num_servers):
                 "interfaces": [{
                     # XML
                     "bridge": "RED1",
-                    # librería
-                    "addr": "10.0.10.2",
-                    "mask": "255.255.255.192",
                     # networking-config
                     "address": "10.0.10.2/26",
                     "gateway": "10.0.10.1"
@@ -73,18 +71,12 @@ def crear_escenario(num_servers):
                     {
                         # XML
                         "bridge": "RED1",
-                        # librería
-                        "addr": "10.0.10.1",
-                        "mask": "255.255.255.192",
                         # networking-config
                         "address": "10.0.10.1/26"
                     },
                     {
                         # XML
                         "bridge": "RED2",
-                        # librería
-                        "addr": "10.0.10.129",
-                        "mask": "255.255.255.192",
                         # networking-config
                         "address": "10.0.10.129/26",
                         "gateway": "10.0.10.130"
@@ -98,9 +90,6 @@ def crear_escenario(num_servers):
                     {
                         # XML
                         "bridge": "RED2",
-                        # librería
-                        "addr": "10.0.10.130",
-                        "mask": "255.255.255.192",
                         # networking-config
                         "address": "10.0.10.130/26",
                         "gateway": "10.0.10.129"
@@ -108,9 +97,6 @@ def crear_escenario(num_servers):
                     {
                         # XML
                         "bridge": "RED3",
-                        # librería
-                        "addr": "10.0.10.65",
-                        "mask": "255.255.255.192",
                         # networking-config
                         "address": "10.0.10.65/26"
                     }
@@ -128,9 +114,6 @@ def crear_escenario(num_servers):
                 {
                     # XML
                     "bridge": "RED3",
-                    # librería
-                    "addr": f"10.0.10.{65 + i}",
-                    "mask": "255.255.255.192",
                     # networking-config
                     "address": f"10.0.10.{65 + i}/26",
                     "gateway": "10.0.10.65"
@@ -141,9 +124,28 @@ def crear_escenario(num_servers):
     return escenario
 
 def define(escenario):
+    # Definimos las redes
+    for red in escenario["redes"]:
+        red.create_net()
+    
+    # Definimos el host
+    host = escenario["host"]
+    subprocess.call(f"ifconfig {host["bridge"]} up", shell=True)
+    subprocess.call(f"ifconfig {host["bridge"]} {host["addr"]}", shell=True)
+    for route in host["routes"]:
+        subprocess.call(f"ip route add {route}", shell=True)
+
+    # Definimos las VMs
+    for datos_vm in escenario["vms"]:
+        vm = datos_vm["vm"]
+        vm.define_vm("cdps-vm-base-pc1.qcow2", "plantilla-vm-pc1", datos_vm["interfaces"], datos_vm["ip_forward"])
+    
     return
 
-def start():
+def start(escenario):
+    for datos_vm in escenario["vms"]:
+        vm = datos_vm["vm"]
+        vm.start_vm()
     return
 
 def stop():
@@ -177,11 +179,13 @@ def main():
     # Creamos el escenario
     escenario = crear_escenario(num_servers)
 
+    os.makedirs("temporales/", exist_ok=True)
+
     # Ejecutamos la orden
     if orden == "define":
         define(escenario)
     elif orden == "start":
-        start()
+        start(escenario)
     elif orden == "stop":
         stop()
     elif orden == "undefine":
