@@ -18,14 +18,26 @@ def init_log():
     log.propagate = False
 
 def cargar_config():
-    # Comprobamos que exista el fichero de config y lo cargamos
-    if not os.path.exists("auto-p2.json"):
-        print("Error: no existe el fichero auto-p2.json")
-        sys.exit(1)
+    # Comprobamos si ya hay un escenario definido y lo cargamos
+    if os.path.exists("temporales/escenario.json"):        
+        with open("temporales/escenario.json", "r", encoding="utf-8") as f:
+            config = json.load(f)
 
-    with open("auto-p2.json", "r", encoding="utf-8") as f:
-        config = json.load(f)
-
+        # Comprobamos que no se haya modificado auto-p2.json
+        if os.path.exists("auto-p2.json"):
+            with open("auto-p2.json", "r", encoding="utf-8") as f:
+                new_config = json.load(f)
+            if new_config != config:
+                print("El archivo auto-p2.json no coincide con el escenario actualmente definido\nPuede borrar el escenario actual ('python auto-p2.py undefine) y definir uno nuevo ('python auto-p2.py define')\nContinuamos con el escenario previamente definido...")
+    else:
+        # Si no, comprobamos que exista el fichero de config y lo cargamos
+        if not os.path.exists("auto-p2.json"):
+            print("Error: no existe el fichero auto-p2.json")
+            sys.exit(1)
+        
+        with open("auto-p2.json", "r", encoding="utf-8") as f:
+            config = json.load(f)
+    
     num_servers = int(config.get("num_servers", 0))
     debug = bool(config.get("debug", False))
 
@@ -124,6 +136,12 @@ def crear_escenario(num_servers):
     return escenario
 
 def define(escenario):
+    # Creamos una copia del escenario en la carpeta temporales para que no pueda ser modificado tras definirlo
+    if os.path.exists("temporales/escenario.json"):
+        print("Error: ya has definido el escenario, primero ejecuta undefine para definir uno nuevo")
+        sys.exit(1)
+    subprocess.call("cp auto-p2.json temporales/escenario.json", shell=True)
+
     # Definimos las redes
     for red in escenario["redes"]:
         red.create_net()
@@ -158,6 +176,9 @@ def undefine(escenario):
     for datos_vm in escenario["vms"]:
         vm = datos_vm["vm"]
         vm.undefine_vm()
+
+def watch(escenario):
+    return
     
 
 def main():
@@ -166,17 +187,19 @@ def main():
 
     # Validamos la orden introducida
     if len(sys.argv) != 2:
-        print("Uso: auto-p2.py <define|start|stop|undefine>")
+        print("Uso: auto-p2.py <define|start|stop|undefine|watch>")
         sys.exit(1)
 
     orden = sys.argv[1]
-
-    ordenes_validas = ["define", "start", "stop", "undefine"]
+    ordenes_validas = ["define", "start", "stop", "undefine", "watch"]
 
     if orden not in ordenes_validas:
         print("Error: orden no válida")
-        print("Órdenes permitidas: define, start, stop, undefine")
+        print("Órdenes permitidas: define, start, stop, undefine, watch")
         sys.exit(1)
+
+    # Crearmos un directorio donde almacenamos los ficheros creados
+    os.makedirs("temporales/", exist_ok=True)
 
     # Cargamos la configuración del escenario
     num_servers, debug = cargar_config()
@@ -184,8 +207,6 @@ def main():
 
     # Creamos el escenario
     escenario = crear_escenario(num_servers)
-
-    os.makedirs("temporales/", exist_ok=True)
 
     # Ejecutamos la orden
     if orden == "define":
@@ -196,6 +217,8 @@ def main():
         stop(escenario)
     elif orden == "undefine":
         undefine(escenario)
+    elif orden == "watch":
+        watch(escenario)
 
 
 if __name__ == "__main__":
