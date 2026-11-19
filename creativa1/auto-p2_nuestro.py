@@ -123,7 +123,7 @@ def crear_escenario(num_servers):
 
     return escenario
 
-def define(escenario):
+def define(escenario, num_servers):
     # Definimos las redes
     for red in escenario["redes"]:
         red.create_net()
@@ -138,7 +138,7 @@ def define(escenario):
     # Definimos las VMs
     for datos_vm in escenario["vms"]:
         vm = datos_vm["vm"]
-        vm.define_vm("cdps-vm-base-pc1.qcow2", "plantilla-vm-pc1.xml", datos_vm["interfaces"], datos_vm.get("ip_forward", False))
+        vm.define_vm("cdps-vm-base-pc1.qcow2", "plantilla-vm-pc1.xml", datos_vm["interfaces"], datos_vm.get("ip_forward", False), num_servers)
     
     return
 
@@ -150,13 +150,13 @@ def start(escenario):
 
 def stop(escenario):
     for datos_vm in escenario["vms"]:
-        maquina = datos_vm["vm"]
-        maquina.stop_vm()
+        vm = datos_vm["vm"]
+        vm.stop_vm()
 
 def undefine(escenario):
     for datos_vm in escenario["vms"]:
-        maquina = datos_vm["vm"]
-        maquina.undefine_vm()
+        vm = datos_vm["vm"]
+        vm.undefine_vm()
     
 
 def main():
@@ -188,7 +188,7 @@ def main():
 
     # Ejecutamos la orden
     if orden == "define":
-        define(escenario)
+        define(escenario, num_servers)
     elif orden == "start":
         start(escenario)
     elif orden == "stop":
