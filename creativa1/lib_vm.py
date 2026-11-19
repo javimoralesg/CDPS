@@ -67,11 +67,11 @@ class VM:
     tree.write(f"temporales/{self.name}.xml", pretty_print=True)
 
     # Definimos la VM
-    subprocess.call(f"virsh define temporales/{self.name}.xml", shell=True)
+    subprocess.call(f"sudo virsh define temporales/{self.name}.xml", shell=True)
 
   def start_vm (self):
     log.debug("start_vm " + self.name)
-    subprocess.call(f"virsh start {self.name}", shell=True)
+    subprocess.call(f"sudo virsh start {self.name}", shell=True)
 
   def show_console_vm (self):
     log.debug("show_console_vm " + self.name)
@@ -80,7 +80,7 @@ class VM:
   def stop_vm (self):
     log.debug("stop_vm " + self.name)
 
-    resultado = subprocess.call(f"virsh shutdown {self.name}", shell=True)
+    resultado = subprocess.call(f"sudo virsh shutdown {self.name}", shell=True)
 
     if resultado != 0:
       log.error("No se pudo parar la VM %s", self.name)
@@ -92,7 +92,7 @@ class VM:
   def undefine_vm (self):
     log.debug("destroy_vm " + self.name)
 
-    resultado = subprocess.call(f"virsh undefine {self.name}", shell=True)
+    resultado = subprocess.call(f"sudo virsh undefine {self.name}", shell=True)
 
     if resultado != 0:
       log.error("No se pudo liberar la VM %s", self.name)
@@ -103,12 +103,12 @@ class VM:
 
   def state_vm(self):
     log.debug("state_vm " + self.name)
-    resultado = subprocess.run(f"virsh domstate {self.name}", shell=True, capture_output=True, text=True)
+    resultado = subprocess.run(f"sudo virsh domstate {self.name}", shell=True, capture_output=True, text=True)
     return resultado.stdout.strip()
   
   def info_vm(self):
     log.debug("info_vm " + self.name)
-    resultado = subprocess.run(f"virsh dominfo {self.name}", shell=True, capture_output=True, text=True)
+    resultado = subprocess.run(f"sudo virsh dominfo {self.name}", shell=True, capture_output=True, text=True)
     info = {}
     for linea in resultado.stdout.splitlines():
       if ":" in linea:
@@ -123,7 +123,7 @@ class NET:
 
   def create_net(self):
       log.debug('create_net ' + self.name)
-      subprocess.call(f"ovs-vsctl add-br {self.name}", shell=True)
+      subprocess.call(f"sudo ovs-vsctl add-br {self.name}", shell=True)
 
   def destroy_net(self):
       ########################################################

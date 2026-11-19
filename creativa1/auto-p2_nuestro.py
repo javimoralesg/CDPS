@@ -149,10 +149,10 @@ def define(escenario):
     
     # Definimos el host
     host = escenario["host"]
-    subprocess.call(f"ifconfig {host["bridge"]} up", shell=True)
-    subprocess.call(f"ifconfig {host["bridge"]} {host["addr"]}", shell=True)
+    subprocess.call(f"sudo ifconfig {host["bridge"]} up", shell=True)
+    subprocess.call(f"sudo ifconfig {host["bridge"]} {host["addr"]}", shell=True)
     for route in host["routes"]:
-        subprocess.call(f"ip route add {route}", shell=True)
+        subprocess.call(f"sudo ip route add {route}", shell=True)
 
     # Definimos las VMs
     for datos_vm in escenario["vms"]:
