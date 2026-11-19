@@ -11,12 +11,7 @@ class VM:
     self.name = name
     log.debug('init VM ' + self.name)
 
-  def define_vm (self, image, plantilla, interfaces, ip_forward=False, num_servers=2  vm.define_vm(
-      "cdps-vm-base-pc1.qcow2",
-      "plantilla-vm-pc1.xml",
-      datos_vm["interfaces"],
-      datos_vm.get("ip_forward", False)
-  )):
+  def define_vm (self, image, plantilla, interfaces, ip_forward=False):
     log.debug("define_vm " + self.name)
     # Creamos el fichero XML y su imagen de diferencias
     subprocess.call(f"cp {plantilla} temporales/{self.name}.xml", shell=True)
@@ -47,12 +42,8 @@ class VM:
         f.write(f"runcmd:\n")
         
         if self.name.startswith("s"):
-            numero = self.name[1:]
             f.write("    - systemctl restart apache2\n")
-            f.write(
-                f"    - bash -c 'echo S{numero} "
-                "> /var/www/html/index.html'\n"
-            )
+            f.write(f"    - bash -c 'echo {self.name} > /var/www/html/index.html'\n")
             
         if ip_forward:
             f.write(f"    - sysctl -w net.ipv4.ip_forward=1\n")
@@ -83,8 +74,8 @@ class VM:
     subprocess.call(f"virsh start {self.name}", shell=True)
 
   def show_console_vm (self):
-    ########################################################
     log.debug("show_console_vm " + self.name)
+    subprocess.call(f"xterm -e 'sudo virsh console {self.name}' &", shell=True)
 
   def stop_vm (self):
     log.debug("stop_vm " + self.name)
