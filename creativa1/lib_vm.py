@@ -40,6 +40,14 @@ class VM:
         f.write(f"manage_etc_hosts: true\n")
         f.write(f"# Comandos ejecutados en el primer arranque\n")
         f.write(f"runcmd:\n")
+
+        # Hay un proceso dhcpcd que sobreescribe la interfaz eth0 de todas las vms
+        # Editamos /etc/network/interfaces sustituyendo dhcp por manual (de "iface eth0 inet dhcp" a "iface eth0 inet manual")
+        f.write("    - sed -i s/dhcp/manual/ /etc/network/interfaces\n")
+        # Eliminamos los procesos dhcpcd creados
+        f.write("    - pkill dhcpcd\n")
+        # Reaplicamos la config manual (network-config --> addresses y gateway)
+        f.write("    - netplan apply\n")
         
         if self.name.startswith("s"):
             f.write("    - systemctl restart apache2\n")
@@ -112,7 +120,7 @@ class VM:
     info = {}
     for linea in resultado.stdout.splitlines():
       if ":" in linea:
-        clave, valor = linea.split(":", 1)
+        clave, valor = linea.split(":")
         info[clave.strip()] = valor.strip()
     return info
 

@@ -192,7 +192,7 @@ def watch(escenario):
                 id_vm = info.get('Id', '-')
                 uuid = info.get('UUID', '-')
                 cpus = info.get('CPU(s)', '-')
-                cpu_time = info.get('CPU time', '-')
+                cpu_time = info.get('Hora de la CPU', '-')
 
                 for i, interfaz in enumerate(datos_vm["interfaces"]):
                     ip = interfaz["address"].split("/")[0]
