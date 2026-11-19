@@ -215,9 +215,6 @@ def main():
     init_log()
     print("CDPS - Práctica creativa 1")
 
-    # Preparamos el entorno para poder crear MVs y sw
-    subprocess.call("/lab/cnvr/bin/prepare-vnx-debian", shell=True)
-
     # Validamos la orden introducida
     if len(sys.argv) != 2:
         print("Uso: auto-p2.py <define|start|stop|undefine|watch>")

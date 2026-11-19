@@ -112,7 +112,7 @@ class VM:
     info = {}
     for linea in resultado.stdout.splitlines():
       if ":" in linea:
-        clave, valor = linea.split(":")
+        clave, valor = linea.split(":", 1)
         info[clave.strip()] = valor.strip()
     return info
 
