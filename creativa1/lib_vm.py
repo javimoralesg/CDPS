@@ -101,6 +101,21 @@ class VM:
     log.info("VM %s liberada", self.name)
     return True
 
+  def state_vm(self):
+    log.debug("state_vm " + self.name)
+    resultado = subprocess.run(f"virsh domstate {self.name}", shell=True, capture_output=True, text=True)
+    return resultado.stdout.strip()
+  
+  def info_vm(self):
+    log.debug("info_vm " + self.name)
+    resultado = subprocess.run(f"virsh dominfo {self.name}", shell=True, capture_output=True, text=True)
+    info = {}
+    for linea in resultado.stdout.splitlines():
+      if ":" in linea:
+        clave, valor = linea.split(":")
+        info[clave.strip()] = valor.strip()
+    return info
+
 class NET:
   def __init__(self, name):
     self.name = name

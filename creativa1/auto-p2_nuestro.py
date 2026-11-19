@@ -6,6 +6,7 @@ import json
 from lib_vm import VM, NET
 import logging
 import subprocess
+import time
 
 def init_log():
     # Creacion y configuracion del logger
@@ -178,12 +179,44 @@ def undefine(escenario):
         vm.undefine_vm()
 
 def watch(escenario):
-    return
+    try:
+        while True:
+            print(f"===== {time.strftime('%H:%M:%S')} =====")
+            print(f"{'VM':<5} {'ESTADO':<11} {'ID':<4} {'UUID':<36} {'CPUs':<5} {'CPU TIME':<10} {'IP':<13} {'PING':<5}")
+            print("-" * 96)
+
+            for datos_vm in escenario["vms"]:
+                vm = datos_vm["vm"]
+                estado = vm.state_vm()
+                info = vm.info_vm()
+                id_vm = info.get('Id', '-')
+                uuid = info.get('UUID', '-')
+                cpus = info.get('CPU(s)', '-')
+                cpu_time = info.get('CPU time', '-')
+
+                for i, interfaz in enumerate(datos_vm["interfaces"]):
+                    ip = interfaz["address"].split("/")[0]
+                    respuesta = subprocess.call(f"ping -c 1 -W 1 {ip}", shell=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                    ping = "OK" if respuesta == 0 else "ERROR"
+
+                    if i == 0:
+                        print(f"{vm.name:<5} {estado:<11} {id_vm:<4} {uuid:<10} {cpus:<5} {cpu_time:<10} {ip:<13} {ping:<5}")
+                    else:
+                        print(f"{'':<5} {'':<11} {'':<4} {'':<36} {'':<5} {'':<10} {ip:<13} {ping:<5}")
+
+            print("-" * 96)
+            print()
+            time.sleep(2)
+    except KeyboardInterrupt:
+        return
     
 
 def main():
     init_log()
     print("CDPS - Práctica creativa 1")
+
+    # Preparamos el entorno para poder crear MVs y sw
+    subprocess.call("/lab/cnvr/bin/prepare-vnx-debian", shell=True)
 
     # Validamos la orden introducida
     if len(sys.argv) != 2:
