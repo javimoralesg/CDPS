@@ -11,7 +11,7 @@ class VM:
     self.name = name
     log.debug('init VM ' + self.name)
 
-  def define_vm (self, image, plantilla, interfaces, ip_forward=False):
+  def define_vm (self, image, plantilla, interfaces, ip_forward=False, servidores_web=None):
     log.debug("define_vm " + self.name)
     # Creamos el fichero XML y su imagen de diferencias
     subprocess.call(f"cp {plantilla} temporales/{self.name}.xml", shell=True)
@@ -30,9 +30,9 @@ class VM:
         for idx, i in enumerate(interfaces):
             f.write(f"    eth{idx}:\n")
             f.write(f"        addresses:\n")
-            f.write(f"            - {i["address"]}\n")
+            f.write(f"            - {i['address']}\n")
             if "gateway" in i:
-              f.write(f"        gateway4: {i["gateway"]}\n")
+              f.write(f"        gateway4: {i['gateway']}\n")
 
     with open(f"temporales/{self.name}/user-data", "w") as f:
         f.write(f"#cloud-config\n")
@@ -50,9 +50,43 @@ class VM:
         f.write("    - netplan apply\n")
         
         if self.name.startswith("s"):
-            f.write("    - systemctl restart apache2\n")
+            f.write("    - systemctl enable --now apache2\n")
             f.write(f"    - bash -c 'echo {self.name} > /var/www/html/index.html'\n")
-            
+
+        if self.name == "lb":
+            f.write("    - systemctl enable --now haproxy\n")   
+
+        # Configuración de HAProxy en la máquina LB
+        if self.name == "lb" and servidores_web:
+            f.write("\nwrite_files:\n")
+            f.write("  - path: /etc/haproxy/haproxy.cfg\n")
+            f.write("    owner: root:root\n")
+            f.write("    permissions: '0644'\n")
+            f.write("    content: |\n")
+            f.write("      global\n")
+            f.write("          log /dev/log local0\n")
+            f.write("          log /dev/log local1 notice\n")
+            f.write("          daemon\n")
+            f.write("\n")
+            f.write("      defaults\n")
+            f.write("          log global\n")
+            f.write("          mode http\n")
+            f.write("          option httplog\n")
+            f.write("          option dontlognull\n")
+            f.write("          timeout connect 5000\n")
+            f.write("          timeout client 50000\n")
+            f.write("          timeout server 50000\n")
+            f.write("\n")
+            f.write("      frontend servidor_web\n")
+            f.write("          bind *:80\n")
+            f.write("          default_backend servidores_apache\n")
+            f.write("\n")
+            f.write("      backend servidores_apache\n")
+            f.write("          balance roundrobin\n")
+
+            for nombre, ip in servidores_web:
+                f.write(f"          server {nombre} {ip}:80 check\n")
+
         if ip_forward:
             f.write(f"    - sysctl -w net.ipv4.ip_forward=1\n")
 
@@ -134,5 +168,5 @@ class NET:
       subprocess.call(f"sudo ovs-vsctl add-br {self.name}", shell=True)
 
   def destroy_net(self):
-      ########################################################
       log.debug('destroy_net ' + self.name)
+      subprocess.call(f"sudo ovs-vsctl --if-exists del-br {self.name}", shell=True)

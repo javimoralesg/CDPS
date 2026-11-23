@@ -7,6 +7,7 @@ from lib_vm import VM, NET
 import logging
 import subprocess
 import time
+import shutil
 
 def init_log():
     # Creacion y configuracion del logger
@@ -154,10 +155,20 @@ def define(escenario):
     for route in host["routes"]:
         subprocess.call(f"sudo ip route add {route}", shell=True)
 
+    # Obtenemos las IP de los servidores web
+    servidores_web = []
+
+    for datos_vm in escenario["vms"]:
+        vm = datos_vm["vm"]
+
+    if vm.name.startswith("s"):
+        ip = datos_vm["interfaces"][0]["address"].split("/")[0]
+        servidores_web.append((vm.name, ip))
+
     # Definimos las VMs
     for datos_vm in escenario["vms"]:
         vm = datos_vm["vm"]
-        vm.define_vm("cdps-vm-base-pc1.qcow2", "plantilla-vm-pc1.xml", datos_vm["interfaces"], datos_vm.get("ip_forward", False))
+        vm.define_vm("cdps-vm-base-pc1.qcow2", "plantilla-vm-pc1.xml", datos_vm["interfaces"], datos_vm.get("ip_forward", False), servidores_web if vm.name == "lb" else None)
     
     return
 
@@ -177,6 +188,16 @@ def undefine(escenario):
     for datos_vm in escenario["vms"]:
         vm = datos_vm["vm"]
         vm.undefine_vm()
+
+    for red in escenario["redes"]:
+        red.destroy_net()
+
+    # Eliminamos los ficheros temporakes
+    shutil.rmtree("temporales", ignore_errors=True)
+
+    #Comprobamos que no queda nada
+    subprocess.call("sudo virsh list --all", shell=True)
+    subprocess.call("sudo ovs-vsctl show", shell=True)
 
 def watch(escenario):
     try:
