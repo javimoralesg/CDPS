@@ -57,7 +57,6 @@ class VM:
             f.write("    - systemctl enable --now haproxy\n")   
 
         # Configuración de HAProxy en la máquina LB
-        if self.name == "lb" and servidores_web:
             f.write("\nwrite_files:\n")
             f.write("  - path: /etc/haproxy/haproxy.cfg\n")
             f.write("    owner: root:root\n")
@@ -133,6 +132,10 @@ class VM:
 
   def undefine_vm (self):
     log.debug("destroy_vm " + self.name)
+
+    if subprocess.getoutput(f"sudo virsh domstate {self.name}"):
+      log.warning(f"No se puede eliminar {self.name}: la maquina no está parada")
+      return
 
     resultado = subprocess.call(f"sudo virsh undefine {self.name}", shell=True)
 

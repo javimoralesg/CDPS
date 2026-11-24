@@ -161,9 +161,9 @@ def define(escenario):
     for datos_vm in escenario["vms"]:
         vm = datos_vm["vm"]
 
-    if vm.name.startswith("s"):
-        ip = datos_vm["interfaces"][0]["address"].split("/")[0]
-        servidores_web.append((vm.name, ip))
+        if vm.name.startswith("s"):
+            ip = datos_vm["interfaces"][0]["address"].split("/")[0]
+            servidores_web.append((vm.name, ip))
 
     # Definimos las VMs
     for datos_vm in escenario["vms"]:
@@ -172,17 +172,21 @@ def define(escenario):
     
     return
 
-def start(escenario):
+def start(escenario, nombre_vm=None):
     for datos_vm in escenario["vms"]:
         vm = datos_vm["vm"]
-        vm.start_vm()
-        vm.show_console_vm()
+
+        if nombre_vm is None or vm.name == nombre_vm:
+            vm.start_vm()
+            vm.show_console_vm()
     return
 
-def stop(escenario):
+def stop(escenario, nombre_vm=None):
     for datos_vm in escenario["vms"]:
         vm = datos_vm["vm"]
-        vm.stop_vm()
+
+        if nombre_vm is None or vm.name == nombre_vm:
+            vm.stop_vm()
 
 def undefine(escenario):
     for datos_vm in escenario["vms"]:
@@ -192,7 +196,7 @@ def undefine(escenario):
     for red in escenario["redes"]:
         red.destroy_net()
 
-    # Eliminamos los ficheros temporakes
+    # Eliminamos los ficheros temporales
     shutil.rmtree("temporales", ignore_errors=True)
 
     #Comprobamos que no queda nada
@@ -237,11 +241,12 @@ def main():
     print("CDPS - Práctica creativa 1")
 
     # Validamos la orden introducida
-    if len(sys.argv) != 2:
-        print("Uso: auto-p2.py <define|start|stop|undefine|watch>")
+    if len(sys.argv) not in (2, 3):
+        print("Uso: auto-p2.py <define|start|stop|undefine|watch> [nombre_vm]")
         sys.exit(1)
 
     orden = sys.argv[1]
+    nombre_vm = sys.argv[2] if len(sys.argv) == 3 else None
     ordenes_validas = ["define", "start", "stop", "undefine", "watch"]
 
     if orden not in ordenes_validas:
@@ -263,9 +268,9 @@ def main():
     if orden == "define":
         define(escenario)
     elif orden == "start":
-        start(escenario)
+        start(escenario, nombre_vm)
     elif orden == "stop":
-        stop(escenario)
+        stop(escenario, nombre_vm)
     elif orden == "undefine":
         undefine(escenario)
     elif orden == "watch":
