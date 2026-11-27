@@ -56,38 +56,25 @@ class VM:
         if self.name == "lb":
             f.write("    - systemctl enable --now haproxy\n")   
 
+        if ip_forward:
+            f.write(f"    - sysctl -w net.ipv4.ip_forward=1\n")
+
         # Configuración de HAProxy en la máquina LB
             f.write("\nwrite_files:\n")
             f.write("  - path: /etc/haproxy/haproxy.cfg\n")
-            f.write("    owner: root:root\n")
-            f.write("    permissions: '0644'\n")
-            f.write("    content: |\n")
-            f.write("      global\n")
-            f.write("          log /dev/log local0\n")
-            f.write("          log /dev/log local1 notice\n")
-            f.write("          daemon\n")
-            f.write("\n")
-            f.write("      defaults\n")
-            f.write("          log global\n")
             f.write("          mode http\n")
-            f.write("          option httplog\n")
-            f.write("          option dontlognull\n")
-            f.write("          timeout connect 5000\n")
-            f.write("          timeout client 50000\n")
-            f.write("          timeout server 50000\n")
             f.write("\n")
-            f.write("      frontend servidor_web\n")
+            f.write("      frontend lb\n")
             f.write("          bind *:80\n")
-            f.write("          default_backend servidores_apache\n")
+            f.write("          default_backend webservers\n")
             f.write("\n")
-            f.write("      backend servidores_apache\n")
+            f.write("      backend webservers\n")
             f.write("          balance roundrobin\n")
 
             for nombre, ip in servidores_web:
                 f.write(f"          server {nombre} {ip}:80 check\n")
 
-        if ip_forward:
-            f.write(f"    - sysctl -w net.ipv4.ip_forward=1\n")
+        
 
     subprocess.call(f"genisoimage -output temporales/{self.name}-cdata.iso -volid cidata -joliet -rock temporales/{self.name}/user-data temporales/{self.name}/meta-data temporales/{self.name}/network-config", shell=True)
 
