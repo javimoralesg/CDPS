@@ -162,7 +162,7 @@ def define(escenario):
         vm = datos_vm["vm"]
 
         if vm.name.startswith("s"):
-            ip = datos_vm["interfaces"][0]["address"].split("/")[0]
+            ip = datos_vm["interfaces"][0]["address"].split("/")[0] # Para configurar el backend de HAProxy necesitamos únicamente la IP, sin mascara
             servidores_web.append((vm.name, ip))
 
     # Definimos las VMs
