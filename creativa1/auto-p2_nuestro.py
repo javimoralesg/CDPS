@@ -9,10 +9,12 @@ import subprocess
 import time
 import shutil
 
-def init_log():
+log = logging.getLogger('auto-p2')
+
+def init_log(debug):
     # Creacion y configuracion del logger
-    logging.basicConfig(level=logging.DEBUG)
-    log = logging.getLogger('auto_p2')
+    log = logging.getLogger('auto-p2')
+    log.setLevel(logging.DEBUG if debug else logging.INFO)
     ch = logging.StreamHandler(sys.stdout)
     formatter = logging.Formatter('%(asctime)s - %(levelname)s - %(message)s', "%Y-%m-%d %H:%M:%S")
     ch.setFormatter(formatter)
@@ -154,6 +156,7 @@ def define(escenario):
     subprocess.call(f"sudo ifconfig {host["bridge"]} {host["addr"]}", shell=True)
     for route in host["routes"]:
         subprocess.call(f"sudo ip route add {route}", shell=True)
+    log.debug("Host configurado: %s en %s", host["addr"], host["bridge"])
 
     # Obtenemos las IP de los servidores web
     servidores_web = []
@@ -164,6 +167,7 @@ def define(escenario):
         if vm.name.startswith("s"):
             ip = datos_vm["interfaces"][0]["address"].split("/")[0] # Para configurar el backend de HAProxy necesitamos únicamente la IP, sin mascara
             servidores_web.append((vm.name, ip))
+    log.debug("Servidores web: %s", servidores_web)
 
     # Definimos las VMs
     for datos_vm in escenario["vms"]:
@@ -195,6 +199,7 @@ def undefine(escenario):
 
     # Eliminamos los ficheros temporales
     shutil.rmtree("temporales", ignore_errors=True)
+    log.debug("Ficheros temporales borrados")
 
     #Comprobamos que no queda nada
     subprocess.call("sudo virsh list --all", shell=True)
@@ -234,7 +239,6 @@ def watch(escenario):
     
 
 def main():
-    init_log()
     print("CDPS - Práctica creativa 1")
 
     # Validamos la orden introducida
@@ -262,6 +266,7 @@ def main():
 
     # Cargamos la configuración del escenario
     num_servers, debug = cargar_config()
+    init_log(debug)
     
     print(f"Orden recibida: {orden}\nNúmero de servidores: {num_servers}\nDebug: {debug}")
 
