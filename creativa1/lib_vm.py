@@ -49,7 +49,9 @@ class VM:
             f.write("    - systemctl enable --now haproxy\n")   
 
         if ip_forward:
-            f.write(f"    - sysctl -w net.ipv4.ip_forward=1\n")
+            # runcmd solo corre en el primer arranque: lo dejamos persistente en sysctl.d
+            f.write("    - bash -c 'echo net.ipv4.ip_forward=1 > /etc/sysctl.d/99-ip-forward.conf'\n")
+            f.write("    - sysctl -p /etc/sysctl.d/99-ip-forward.conf\n")
 
         if self.name == "lb":
           # Configuración de HAProxy en la máquina LB
