@@ -169,8 +169,6 @@ def define(escenario):
     for datos_vm in escenario["vms"]:
         vm = datos_vm["vm"]
         vm.define_vm("cdps-vm-base-pc1.qcow2", "plantilla-vm-pc1.xml", datos_vm["interfaces"], datos_vm.get("ip_forward", False), servidores_web if vm.name == "lb" else None)
-    
-    return
 
 def start(escenario, nombre_vm=None):
     for datos_vm in escenario["vms"]:
@@ -179,7 +177,6 @@ def start(escenario, nombre_vm=None):
         if nombre_vm is None or vm.name == nombre_vm:
             vm.start_vm()
             vm.show_console_vm()
-    return
 
 def stop(escenario, nombre_vm=None):
     for datos_vm in escenario["vms"]:
@@ -211,7 +208,7 @@ def watch(escenario):
             print("-" * 96)
 
             for datos_vm in escenario["vms"]:
-                vm = datos_vm["vm"]
+                "vm"]vm = datos_vm[
                 estado = vm.state_vm()
                 info = vm.info_vm()
                 id_vm = info.get('Id', '-')
@@ -246,19 +243,26 @@ def main():
         sys.exit(1)
 
     orden = sys.argv[1]
-    nombre_vm = sys.argv[2] if len(sys.argv) == 3 else None
+
     ordenes_validas = ["define", "start", "stop", "undefine", "watch"]
 
     if orden not in ordenes_validas:
         print("Error: orden no válida")
         print("Órdenes permitidas: define, start, stop, undefine, watch")
         sys.exit(1)
+    
+    if len(sys.argv) == 3 and orden not in ["start", "stop"]:
+        print("Solo se puede pasar el nombre de una VM si se quiere ejecutar start o stop")
+        sys.exit(1)
+
+    nombre_vm = sys.argv[2] if len(sys.argv) == 3 else None
 
     # Crearmos un directorio donde almacenamos los ficheros creados
     os.makedirs("temporales/", exist_ok=True)
 
     # Cargamos la configuración del escenario
     num_servers, debug = cargar_config()
+    
     print(f"Orden recibida: {orden}\nNúmero de servidores: {num_servers}\nDebug: {debug}")
 
     # Creamos el escenario

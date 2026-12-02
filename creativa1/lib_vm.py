@@ -40,41 +40,40 @@ class VM:
         f.write(f"manage_etc_hosts: true\n")
         f.write(f"# Comandos ejecutados en el primer arranque\n")
         f.write(f"runcmd:\n")
-
-        # Hay un proceso dhcpcd que sobreescribe la interfaz eth0 de todas las vms
-        # Editamos /etc/network/interfaces sustituyendo dhcp por manual (de "iface eth0 inet dhcp" a "iface eth0 inet manual")
-        f.write("    - sed -i s/dhcp/manual/ /etc/network/interfaces\n")
-        # Eliminamos los procesos dhcpcd creados
-        f.write("    - pkill dhcpcd\n")
-        # Reaplicamos la config manual (network-config --> addresses y gateway)
-        f.write("    - netplan apply\n")
         
         if self.name.startswith("s"):
-            f.write("    - systemctl enable --now apache2\n")
+            f.write("    - systemctl restart apache2\n")
             f.write(f"    - bash -c 'echo {self.name} > /var/www/html/index.html'\n")
 
         if self.name == "lb":
-            f.write("    - systemctl enable --now haproxy\n")   
+            f.write("    - systemctl restart haproxy\n")   
 
         if ip_forward:
             f.write(f"    - sysctl -w net.ipv4.ip_forward=1\n")
 
-        # Configuración de HAProxy en la máquina LB
-            f.write("\nwrite_files:\n")
-            f.write("  - path: /etc/haproxy/haproxy.cfg\n")
-            f.write("          mode http\n")
-            f.write("\n")
-            f.write("      frontend lb\n")
-            f.write("          bind *:80\n")
-            f.write("          default_backend webservers\n")
-            f.write("\n")
-            f.write("      backend webservers\n")
-            f.write("          balance roundrobin\n")
+        if self.name == "lb":
+          # Configuración de HAProxy en la máquina LB
+          f.write("\nwrite_files:\n")
+          f.write("  - path: /etc/haproxy/haproxy.cfg\n")
+          f.write("          mode http\n")
+          f.write("\n")
+          f.write("      frontend lb\n")
+          f.write("          bind *:80\n")
+          f.write("          default_backend webservers\n")
+          f.write("\n")
+          f.write("      backend webservers\n")
+          f.write("          balance roundrobin\n")
 
-            for nombre, ip in servidores_web:
-                f.write(f"          server {nombre} {ip}:80 check\n")
+          for nombre, ip in servidores_web:
+              f.write(f"          server {nombre} {ip}:80 check\n")
 
-        
+          # Acceso a interfaz web del HAproxy del LB
+          f.write("      frontend stats\n")
+          f.write("          bind *:8404\n")
+          f.write("          stats enable\n")
+          f.write("          stats uri /stats\n")
+          f.write("          stats refresh 10s\n")
+          f.write("          stats admin if TRUE\n")
 
     subprocess.call(f"genisoimage -output temporales/{self.name}-cdata.iso -volid cidata -joliet -rock temporales/{self.name}/user-data temporales/{self.name}/meta-data temporales/{self.name}/network-config", shell=True)
 
@@ -99,6 +98,9 @@ class VM:
 
   def start_vm (self):
     log.debug("start_vm " + self.name)
+    if subprocess.getoutput(f"sudo virsh domstate {self.name}"):
+      log.warning(f"No se puede iniciar {self.name}: la maquina ya está corriendo")
+      return
     subprocess.call(f"sudo virsh start {self.name}", shell=True)
 
   def show_console_vm (self):
@@ -112,10 +114,8 @@ class VM:
 
     if resultado != 0:
       log.error("No se pudo parar la VM %s", self.name)
-      return False
 
     log.info("VM %s parada", self.name)
-    return True
 
   def undefine_vm (self):
     log.debug("destroy_vm " + self.name)
@@ -128,10 +128,8 @@ class VM:
 
     if resultado != 0:
       log.error("No se pudo liberar la VM %s", self.name)
-      return False
 
     log.info("VM %s liberada", self.name)
-    return True
 
   def state_vm(self):
     log.debug("state_vm " + self.name)
