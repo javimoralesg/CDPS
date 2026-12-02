@@ -69,10 +69,11 @@ class VM:
 
           # Acceso a interfaz web del HAproxy del LB
           f.write("      frontend stats\n")
-          f.write("          bind *:8404\n")
+          f.write("          bind *:8001\n")
           f.write("          stats enable\n")
-          f.write("          stats uri /stats\n")
+          f.write("          stats uri /\n")
           f.write("          stats refresh 10s\n")
+          f.write("          stats auth admin:cdps\n")
           f.write("          stats admin if TRUE\n")
 
     subprocess.call(f"genisoimage -output temporales/{self.name}-cdata.iso -volid cidata -joliet -rock temporales/{self.name}/user-data temporales/{self.name}/meta-data temporales/{self.name}/network-config", shell=True)
