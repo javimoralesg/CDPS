@@ -40,19 +40,23 @@ class VM:
         f.write(f"hostname: {self.name}\n")
         f.write(f"manage_etc_hosts: true\n")
         f.write(f"# Comandos ejecutados en el primer arranque\n")
-        f.write(f"runcmd:\n")
-        
+
+        comandos = []
+
         if self.name.startswith("s"):
-            f.write("    - systemctl enable --now apache2\n")
-            f.write(f"    - bash -c 'echo {self.name} > /var/www/html/index.html'\n")
+          comandos += ["systemctl enable --now apache2", f"bash -c 'echo {self.name} > /var/www/html/index.html'"]
 
         if self.name == "lb":
-            f.write("    - systemctl enable --now haproxy\n")   
-
+          comandos.append("systemctl enable --now haproxy")
+          
         if ip_forward:
-            # runcmd solo corre en el primer arranque así que dejamos ip_forward persistente en sysctl.d
-            f.write("    - bash -c 'echo net.ipv4.ip_forward=1 > /etc/sysctl.d/99-ip-forward.conf'\n")
-            f.write("    - sysctl -p /etc/sysctl.d/99-ip-forward.conf\n")
+          # runcmd solo corre en el primer arranque así que dejamos ip_forward persistente en sysctl.d
+          comandos += ["bash -c 'echo net.ipv4.ip_forward=1 > /etc/sysctl.d/99-ip-forward.conf'", "sysctl -p /etc/sysctl.d/99-ip-forward.conf"]
+
+        if comandos:
+          f.write("runcmd:\n")
+          for c in comandos:
+            f.write(f"    - {c}\n")
 
         if self.name == "lb":
           # Configuración de HAProxy en la máquina LB
