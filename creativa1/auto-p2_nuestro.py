@@ -208,7 +208,7 @@ def watch(escenario):
             print("-" * 96)
 
             for datos_vm in escenario["vms"]:
-                "vm"]vm = datos_vm[
+                vm = datos_vm["vm"]
                 estado = vm.state_vm()
                 info = vm.info_vm()
                 id_vm = info.get('Id', '-')
