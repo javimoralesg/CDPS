@@ -99,7 +99,7 @@ class VM:
 
   def start_vm (self):
     log.debug("start_vm " + self.name)
-    if subprocess.getoutput(f"sudo virsh domstate {self.name}"):
+    if self.state_vm() == "running":
       log.warning(f"No se puede iniciar {self.name}: la maquina ya está corriendo")
       return
     subprocess.call(f"sudo virsh start {self.name}", shell=True)
@@ -110,6 +110,9 @@ class VM:
 
   def stop_vm (self):
     log.debug("stop_vm " + self.name)
+    if self.state_vm() != "running":
+      log.warning(f"No se puede parar {self.name}: la maquina no está corriendo")
+      return
 
     resultado = subprocess.call(f"sudo virsh shutdown {self.name}", shell=True)
 
@@ -121,7 +124,7 @@ class VM:
   def undefine_vm (self):
     log.debug("destroy_vm " + self.name)
 
-    if subprocess.getoutput(f"sudo virsh domstate {self.name}"):
+    if self.state_vm() == "running":
       log.warning(f"No se puede eliminar {self.name}: la maquina no está parada")
       return
 
