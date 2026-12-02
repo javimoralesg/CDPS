@@ -7,11 +7,14 @@ from lib_vm import VM, NET
 import logging
 import subprocess
 import time
+import shutil
 
-def init_log():
+log = logging.getLogger('auto-p2')
+
+def init_log(debug):
     # Creacion y configuracion del logger
-    logging.basicConfig(level=logging.DEBUG)
-    log = logging.getLogger('auto_p2')
+    log = logging.getLogger('auto-p2')
+    log.setLevel(logging.DEBUG if debug else logging.INFO)
     ch = logging.StreamHandler(sys.stdout)
     formatter = logging.Formatter('%(asctime)s - %(levelname)s - %(message)s', "%Y-%m-%d %H:%M:%S")
     ch.setFormatter(formatter)
@@ -153,30 +156,54 @@ def define(escenario):
     subprocess.call(f"sudo ifconfig {host["bridge"]} {host["addr"]}", shell=True)
     for route in host["routes"]:
         subprocess.call(f"sudo ip route add {route}", shell=True)
+    log.debug("Host configurado: %s en %s", host["addr"], host["bridge"])
+
+    # Obtenemos las IP de los servidores web
+    servidores_web = []
+
+    for datos_vm in escenario["vms"]:
+        vm = datos_vm["vm"]
+
+        if vm.name.startswith("s"):
+            ip = datos_vm["interfaces"][0]["address"].split("/")[0] # Para configurar el backend de HAProxy necesitamos únicamente la IP, sin mascara
+            servidores_web.append((vm.name, ip))
+    log.debug("Servidores web: %s", servidores_web)
 
     # Definimos las VMs
     for datos_vm in escenario["vms"]:
         vm = datos_vm["vm"]
-        vm.define_vm("cdps-vm-base-pc1.qcow2", "plantilla-vm-pc1.xml", datos_vm["interfaces"], datos_vm.get("ip_forward", False))
-    
-    return
+        vm.define_vm("cdps-vm-base-pc1.qcow2", "plantilla-vm-pc1.xml", datos_vm["interfaces"], datos_vm.get("ip_forward", False), servidores_web if vm.name == "lb" else None)
 
-def start(escenario):
+def start(escenario, nombre_vm=None):
     for datos_vm in escenario["vms"]:
         vm = datos_vm["vm"]
-        vm.start_vm()
-        vm.show_console_vm()
-    return
 
-def stop(escenario):
+        if nombre_vm is None or vm.name == nombre_vm:
+            vm.start_vm()
+            vm.show_console_vm()
+
+def stop(escenario, nombre_vm=None):
     for datos_vm in escenario["vms"]:
         vm = datos_vm["vm"]
-        vm.stop_vm()
+
+        if nombre_vm is None or vm.name == nombre_vm:
+            vm.stop_vm()
 
 def undefine(escenario):
     for datos_vm in escenario["vms"]:
         vm = datos_vm["vm"]
         vm.undefine_vm()
+
+    for red in escenario["redes"]:
+        red.destroy_net()
+
+    # Eliminamos los ficheros temporales
+    shutil.rmtree("temporales", ignore_errors=True)
+    log.debug("Ficheros temporales borrados")
+
+    #Comprobamos que no queda nada
+    subprocess.call("sudo virsh list --all", shell=True)
+    subprocess.call("sudo ovs-vsctl show", shell=True)
 
 def watch(escenario):
     try:
@@ -212,27 +239,35 @@ def watch(escenario):
     
 
 def main():
-    init_log()
     print("CDPS - Práctica creativa 1")
 
     # Validamos la orden introducida
-    if len(sys.argv) != 2:
-        print("Uso: auto-p2.py <define|start|stop|undefine|watch>")
+    if len(sys.argv) not in (2, 3):
+        print("Uso: auto-p2.py <define|start|stop|undefine|watch> [nombre_vm]")
         sys.exit(1)
 
     orden = sys.argv[1]
+
     ordenes_validas = ["define", "start", "stop", "undefine", "watch"]
 
     if orden not in ordenes_validas:
         print("Error: orden no válida")
         print("Órdenes permitidas: define, start, stop, undefine, watch")
         sys.exit(1)
+    
+    if len(sys.argv) == 3 and orden not in ["start", "stop"]:
+        print("Solo se puede pasar el nombre de una VM si se quiere ejecutar start o stop")
+        sys.exit(1)
+
+    nombre_vm = sys.argv[2] if len(sys.argv) == 3 else None
 
     # Crearmos un directorio donde almacenamos los ficheros creados
     os.makedirs("temporales/", exist_ok=True)
 
     # Cargamos la configuración del escenario
     num_servers, debug = cargar_config()
+    init_log(debug)
+    
     print(f"Orden recibida: {orden}\nNúmero de servidores: {num_servers}\nDebug: {debug}")
 
     # Creamos el escenario
@@ -242,9 +277,9 @@ def main():
     if orden == "define":
         define(escenario)
     elif orden == "start":
-        start(escenario)
+        start(escenario, nombre_vm)
     elif orden == "stop":
-        stop(escenario)
+        stop(escenario, nombre_vm)
     elif orden == "undefine":
         undefine(escenario)
     elif orden == "watch":
